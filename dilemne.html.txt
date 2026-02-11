@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Dilemme Coopérer / Trahir</title>
+<style>
+body { font-family: Arial; padding: 20px; }
+select, button { margin: 5px; }
+table { border-collapse: collapse; margin-top: 15px; }
+td, th { border: 1px solid #333; padding: 5px; text-align: center; }
+</style>
+</head>
+
+<body>
+
+<h2>Simulation : Coopérer ou Trahir</h2>
+
+<h3>Programme Joueur A</h3>
+<div id="A"></div>
+
+<h3>Programme Joueur B</h3>
+<div id="B"></div>
+
+<button onclick="simulate()">Lancer la simulation</button>
+
+<div id="result"></div>
+
+<script>
+function programForm(id) {
+  return `
+  Premier tour :
+  <select id="${id}_first"><option>C</option><option>T</option></select><br>
+  TT :
+  <select id="${id}_TT"><option>C</option><option>T</option></select><br>
+  CC :
+  <select id="${id}_CC"><option>C</option><option>T</option></select><br>
+  TC :
+  <select id="${id}_TC"><option>C</option><option>T</option></select><br>
+  CT :
+  <select id="${id}_CT"><option>C</option><option>T</option></select><br>
+  `;
+}
+
+document.getElementById("A").innerHTML = programForm("A");
+document.getElementById("B").innerHTML = programForm("B");
+
+function getProgram(id) {
+  return {
+    firstMove: document.getElementById(id+"_first").value,
+    TT: document.getElementById(id+"_TT").value,
+    CC: document.getElementById(id+"_CC").value,
+    TC: document.getElementById(id+"_TC").value,
+    CT: document.getElementById(id+"_CT").value
+  };
+}
+
+function score(a,b){
+  if(a==="C" && b==="C") return [3,3];
+  if(a==="C" && b==="T") return [0,5];
+  if(a==="T" && b==="C") return [5,0];
+  return [1,1];
+}
+
+function simulate() {
+  let A = getProgram("A");
+  let B = getProgram("B");
+
+  let historyA = [], historyB = [];
+  let scoreA = 0, scoreB = 0;
+
+  let html = "<table><tr><th>Tour</th><th>A</th><th>B</th><th>Score A</th><th>Score B</th></tr>";
+
+  for(let t=0; t<20; t++){
+    let moveA, moveB;
+
+    if(t===0){
+      moveA = A.firstMove;
+      moveB = B.firstMove;
+    } else if(t===1){
+      moveA = A.firstMove;
+      moveB = B.firstMove;
+    } else {
+      let keyA = historyB[t-2]+historyB[t-1];
+      let keyB = historyA[t-2]+historyA[t-1];
+      moveA = A[keyA];
+      moveB = B[keyB];
+    }
+
+    historyA.push(moveA);
+    historyB.push(moveB);
+
+    let [sA, sB] = score(moveA, moveB);
+    scoreA += sA;
+    scoreB += sB;
+
+    html += `<tr><td>${t+1}</td><td>${moveA}</td><td>${moveB}</td><td>${scoreA}</td><td>${scoreB}</td></tr>`;
+
+    if(t>=3){
+      let last4 = historyA.slice(-4).join("") + historyB.slice(-4).join("");
+      let prev4 = historyA.slice(-8,-4).join("") + historyB.slice(-8,-4).join("");
+      if(last4 === prev4) break;
+    }
+  }
+
+  html += "</table>";
+
+  let winner = scoreA === scoreB ? "Égalité" : (scoreA > scoreB ? "Joueur A gagne" : "Joueur B gagne");
+
+  document.getElementById("result").innerHTML =
+    html + `<h3>${winner}</h3>`;
+}
+</script>
+
+</body>
+</html>
